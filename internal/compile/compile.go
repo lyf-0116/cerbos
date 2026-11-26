@@ -326,7 +326,7 @@ func compileImportedDerivedRoles(modCtx *moduleCtx, rp *policyv1.ResourcePolicy)
 	return referencedRoles, modCtx.error()
 }
 
-func compileDerivedRoles(modCtx *moduleCtx) map[string]*runtimev1.RunnableDerivedRole {
+func compileDerivedRolesUncached(modCtx *moduleCtx) map[string]*runtimev1.RunnableDerivedRole {
 	dr := modCtx.def.GetDerivedRoles()
 	if dr == nil {
 		modCtx.addErrWithDesc(errUnexpectedErr, "Not a derived roles definition")

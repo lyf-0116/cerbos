@@ -37,6 +37,7 @@ func (uc *unitCtx) moduleCtx(id namer.ModuleID) *moduleCtx {
 
 	return &moduleCtx{
 		unitCtx:    uc,
+		id:         id,
 		def:        def,
 		srcCtx:     uc.unit.SourceContexts[id],
 		fqn:        namer.FQN(def),
@@ -46,6 +47,7 @@ func (uc *unitCtx) moduleCtx(id namer.ModuleID) *moduleCtx {
 
 type moduleCtx struct {
 	*unitCtx
+	id         namer.ModuleID
 	def        *policyv1.Policy
 	srcCtx     parser.SourceCtx
 	constants  *constantDefinitions

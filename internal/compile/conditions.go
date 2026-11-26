@@ -16,6 +16,8 @@ import (
 	"github.com/cerbos/cerbos/internal/conditions"
 )
 
+var celCompile = conditions.Compile
+
 func Condition(cond *policyv1.Condition) (*runtimev1.Condition, error) {
 	mc := &moduleCtx{unitCtx: &unitCtx{errors: newErrorSet()}, fqn: "UNKNOWN", sourceFile: "UNKNOWN"}
 	cc := compileCondition(mc, "unknown", cond, false)
@@ -63,7 +65,7 @@ func compileMatch(modCtx *moduleCtx, path string, match *policyv1.Match, markRef
 func compileCELExpr(modCtx *moduleCtx, path, expr string, markReferencedConstantsAndVariablesAsUsed bool) *runtimev1.Expr {
 	result := &runtimev1.Expr{Original: expr}
 
-	celAST, issues := conditions.Compile(expr)
+	celAST, issues := celCompile(expr)
 	if issues != nil && issues.Err() != nil {
 		errList := make([]string, len(issues.Errors()))
 		for i, ce := range issues.Errors() {
