@@ -1,0 +1,69 @@
+# yaml-language-server: $schema=../../../.jsonschema/ServerTestCase.schema.json
+---
+description: "Same resource type and ID with different attributes must not share a verdict"
+wantStatus:
+  httpStatusCode: 200
+  grpcStatusCode: 0
+accessEvaluationBatch:
+  input:
+    {
+      "subject":
+        {
+          "type": "user",
+          "id": "john",
+          "properties":
+            {
+              "cerbos.policyVersion": "20210210",
+              "cerbos.roles": ["employee"],
+              "department": "marketing",
+              "geography": "GB",
+              "team": "design",
+            },
+        },
+      "context": {"cerbos.requestId": "test"},
+      "evaluations":
+        [
+          {
+              "resource":
+                {
+                  "type": "leave_request",
+                  "id": "XX125",
+                  "properties":
+                    {
+                      "cerbos.policyVersion": "20210210",
+                      "department": "marketing",
+                      "geography": "GB",
+                      "id": "XX125",
+                      "owner": "john",
+                      "team": "design",
+                    },
+                },
+              "action": {"name": "create", "properties": {}},
+            },
+          {
+              "resource":
+                {
+                  "type": "leave_request",
+                  "id": "XX125",
+                  "properties":
+                    {
+                      "cerbos.policyVersion": "20210210",
+                      "department": "marketing",
+                      "geography": "GB",
+                      "id": "XX125",
+                      "owner": "mary",
+                      "team": "design",
+                    },
+                },
+              "action": {"name": "create", "properties": {}},
+            },
+        ],
+    }
+  wantResponse:
+    {
+      "evaluations":
+        [
+          {"decision": true},
+          {"decision": false},
+        ],
+    }

@@ -17,6 +17,8 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/known/structpb"
 
+	"github.com/cespare/xxhash/v2"
+
 	svcv1 "github.com/cerbos/cerbos/api/genpb/authzen/authorization/v1"
 	effectv1 "github.com/cerbos/cerbos/api/genpb/cerbos/effect/v1"
 	enginev1 "github.com/cerbos/cerbos/api/genpb/cerbos/engine/v1"
@@ -27,7 +29,6 @@ import (
 	"github.com/cerbos/cerbos/internal/engine"
 	"github.com/cerbos/cerbos/internal/observability/logging"
 	"github.com/cerbos/cerbos/internal/observability/tracing"
-	"github.com/cerbos/cerbos/internal/util"
 )
 
 var _ svcv1.AuthorizationServiceServer = (*AuthzenAuthorizationService)(nil)
@@ -83,7 +84,12 @@ func (aas *AuthzenAuthorizationService) AccessEvaluation(ctx context.Context, r 
 	return tracing.RecordSpan2(ctx, "assemble_response", func(_ context.Context, _ trace.Span) (*svcv1.AccessEvaluationResponse, error) {
 		output := outputs[0]
 		actionName := r.Action.GetName()
-		decision := output.Actions[actionName].Effect == effectv1.Effect_EFFECT_ALLOW
+		// Fail closed when the engine did not return a verdict for the action,
+		// for example when policy validation rejects the request.
+		decision := false
+		if actionEffect, ok := output.Actions[actionName]; ok && actionEffect != nil {
+			decision = actionEffect.Effect == effectv1.Effect_EFFECT_ALLOW
+		}
 		response := &svcv1.AccessEvaluationResponse{
 			Decision: &decision,
 		}
@@ -169,18 +175,28 @@ func (aas *AuthzenAuthorizationService) AccessEvaluationBatch(ctx context.Contex
 		}
 	}
 
-	// Group evaluations by (subject, auxData) to process efficiently
-	type groupKey struct {
-		subjectID   string
-		auxDataHash uint64
+	// Group evaluations that produce an identical engine CheckInput so the engine
+	// is only invoked once per distinct input. The key must cover every field that
+	// participates in policy evaluation: the complete principal (including its type,
+	// roles, scope, policy version and attributes), the complete resource and the
+	// auxiliary data. Keying on identifiers alone would make evaluations that share
+	// an ID but differ in roles or attributes inherit the first evaluation's verdict.
+	// The generated HashPB implementations canonicalize nested maps by sorting keys,
+	// so the hash is stable regardless of map iteration order.
+	batchGroupKey := func(req evalRequest) uint64 {
+		hasher := xxhash.New()
+		req.subject.HashPB(hasher, nil)
+		req.resource.HashPB(hasher, nil)
+		if req.auxData != nil {
+			req.auxData.HashPB(hasher, nil)
+		}
+		_, _ = hasher.WriteString(lookupOrEmptyString(req.context, "requestId"))
+		return hasher.Sum64()
 	}
 
-	groups := make(map[groupKey][]evalRequest)
+	groups := make(map[uint64][]evalRequest)
 	for _, req := range evals {
-		key := groupKey{
-			subjectID:   req.subject.Id,
-			auxDataHash: util.HashPB(req.auxData, nil),
-		}
+		key := batchGroupKey(req)
 		groups[key] = append(groups[key], req)
 	}
 
@@ -188,63 +204,43 @@ func (aas *AuthzenAuthorizationService) AccessEvaluationBatch(ctx context.Contex
 
 	// Process each group
 	for _, reqs := range groups {
-		auxData := reqs[0].auxData
-
-		// Group by resource since a ResourceEntry can have multiple actions
-		type resourceKey struct {
-			resourceType string
-			resourceID   string
-		}
-		reqsByRes := make(map[resourceKey][]evalRequest)
+		// Validate the number of distinct resources evaluated in this group.
+		seenResources := make(map[*svcv1.Resource]struct{}, len(reqs))
 		for _, req := range reqs {
-			key := resourceKey{
-				resourceType: req.resource.Type,
-				resourceID:   req.resource.Id,
-			}
-			reqsByRes[key] = append(reqsByRes[key], req)
+			seenResources[req.resource] = struct{}{}
 		}
-
-		// Validate total resources
-		if err := aas.checkNumResourcesLimit(len(reqsByRes)); err != nil {
+		if err := aas.checkNumResourcesLimit(len(seenResources)); err != nil {
 			log.Error("Request too large", zap.Error(err))
 			return nil, err
 		}
 
-		// Build engine inputs and track mapping
-		type resultMapping struct {
-			action      string
-			inputIdx    int
-			responseIdx int
-		}
-		var mappings []resultMapping
-
-		inputs := make([]*enginev1.CheckInput, 0, len(reqsByRes))
-		inputIdx := 0
-		for _, reqs1 := range reqsByRes {
-			if err := aas.checkNumActionsLimit(len(reqs1)); err != nil {
-				log.Error("Request too large", zap.Error(err))
-				return nil, err
+		// All requests in a group share the same principal, resource, auxData and
+		// request ID, so a single engine input carrying the union of their actions
+		// produces a verdict that applies to every member of the group.
+		actions := make([]string, 0, len(reqs))
+		seenActions := make(map[string]struct{}, len(reqs))
+		for _, req := range reqs {
+			action := req.action.GetName()
+			if _, ok := seenActions[action]; ok {
+				continue
 			}
-
-			actions := make([]string, len(reqs1))
-			for i, req := range reqs1 {
-				actions[i] = req.action.GetName()
-				mappings = append(mappings, resultMapping{
-					action:      actions[i],
-					responseIdx: req.index,
-					inputIdx:    inputIdx,
-				})
-			}
-
-			inputs = append(inputs, &enginev1.CheckInput{
-				RequestId: lookupOrEmptyString(reqs1[0].context, "requestId"),
-				Actions:   actions,
-				Principal: toPrincipal(reqs1[0].subject),
-				Resource:  toResource(reqs1[0].resource),
-				AuxData:   auxData,
-			})
-			inputIdx++
+			seenActions[action] = struct{}{}
+			actions = append(actions, action)
 		}
+
+		if err := aas.checkNumActionsLimit(len(actions)); err != nil {
+			log.Error("Request too large", zap.Error(err))
+			return nil, err
+		}
+
+		input := &enginev1.CheckInput{
+			RequestId: lookupOrEmptyString(reqs[0].context, "requestId"),
+			Actions:   actions,
+			Principal: toPrincipal(reqs[0].subject),
+			Resource:  toResource(reqs[0].resource),
+			AuxData:   reqs[0].auxData,
+		}
+		inputs := []*enginev1.CheckInput{input}
 
 		// Call engine
 		outputs, err := aas.eng.Check(logging.ToContext(ctx, log), inputs)
@@ -269,11 +265,17 @@ func (aas *AuthzenAuthorizationService) AccessEvaluationBatch(ctx context.Contex
 			retCtx = map[string]*structpb.Value{cerbosProp("response"): respAsValue}
 		}
 		// Map results back to original positions
-		for _, mapping := range mappings {
-			output := outputs[mapping.inputIdx]
-			decision := output.Actions[mapping.action].Effect == effectv1.Effect_EFFECT_ALLOW
+		output := outputs[0]
+		for _, req := range reqs {
+			// A missing action verdict (for example when policy validation rejects
+			// the request and only validation errors are returned) must fail closed
+			// with a deny instead of dereferencing a nil action effect.
+			decision := false
+			if actionEffect, ok := output.Actions[req.action.GetName()]; ok && actionEffect != nil {
+				decision = actionEffect.Effect == effectv1.Effect_EFFECT_ALLOW
+			}
 
-			responses[mapping.responseIdx] = &svcv1.AccessEvaluationResponse{
+			responses[req.index] = &svcv1.AccessEvaluationResponse{
 				Decision: &decision,
 				Context:  retCtx,
 			}
@@ -281,7 +283,7 @@ func (aas *AuthzenAuthorizationService) AccessEvaluationBatch(ctx context.Contex
 	}
 	if evalSemantics != evalSemanticExecuteAll {
 		for i, r := range responses {
-			if *r.Decision == (evalSemantics == evalSemanticPermitOnFirstPermit) {
+			if r != nil && *r.Decision == (evalSemantics == evalSemanticPermitOnFirstPermit) {
 				responses = responses[:i+1]
 				break
 			}

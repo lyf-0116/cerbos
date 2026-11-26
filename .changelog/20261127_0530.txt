@@ -1,0 +1,3 @@
+type:fix
+Fix AuthZEN batch evaluation grouping
+Batch access evaluations were grouped only by subject ID and auxiliary data, so evaluations sharing an ID but differing in principal roles or resource attributes inherited the verdict of the first evaluation in the group. Grouping now covers every field that participates in a policy decision, and a missing action verdict is treated as a deny instead of causing a nil pointer dereference.
