@@ -15,6 +15,7 @@ file,requests/access_evaluation_batch/req01.json;
 HTTP 200
 [Asserts]
 header "Content-Type" == "application/json"
+jsonpath "$.evaluatedCount" == 7
 jsonpath "$.evaluations" count == 7
 jsonpath "$.evaluations[0].decision" == true
 jsonpath "$.evaluations[1].decision" == false
@@ -31,9 +32,13 @@ file,requests/access_evaluation_batch/req01_deny_on_first_deny.json;
 HTTP 200
 [Asserts]
 header "Content-Type" == "application/json"
-jsonpath "$.evaluations" count == 2
+jsonpath "$.evaluatedCount" == 2
+jsonpath "$.evaluations" count == 7
 jsonpath "$.evaluations[0].decision" == true
 jsonpath "$.evaluations[1].decision" == false
+jsonpath "$.evaluations[2]" isCollection
+not exists jsonpath "$.evaluations[2].decision"
+not exists jsonpath "$.evaluations[6].decision"
 
 # Valid AccessEvaluationBatch request 1 with evaluation semantic being permit on first permit
 POST {{protocol}}://{{host}}:{{port}}/access/v1/evaluations
@@ -42,8 +47,11 @@ file,requests/access_evaluation_batch/req01_permit_on_first_permit.json;
 HTTP 200
 [Asserts]
 header "Content-Type" == "application/json"
-jsonpath "$.evaluations" count == 1
+jsonpath "$.evaluatedCount" == 1
+jsonpath "$.evaluations" count == 7
 jsonpath "$.evaluations[0].decision" == true
+not exists jsonpath "$.evaluations[1].decision"
+not exists jsonpath "$.evaluations[6].decision"
 
 # Valid AccessEvaluationBatch request 2
 POST {{protocol}}://{{host}}:{{port}}/access/v1/evaluations
@@ -52,6 +60,7 @@ file,requests/access_evaluation_batch/req02.json;
 HTTP 200
 [Asserts]
 header "Content-Type" == "application/json"
+jsonpath "$.evaluatedCount" == 6
 jsonpath "$.evaluations" count == 6
 jsonpath "$.evaluations[0].decision" == true
 jsonpath "$.evaluations[1].decision" == true
@@ -67,6 +76,7 @@ file,requests/access_evaluation_batch/bad_req01.json;
 HTTP 200
 [Asserts]
 header "Content-Type" == "application/json"
+jsonpath "$.evaluatedCount" == 7
 jsonpath "$.evaluations" count == 7
 jsonpath "$.evaluations[0].decision" == false
 jsonpath "$.evaluations[0].context['cerbos.response'].results[0].validationErrors[*]" count == 2

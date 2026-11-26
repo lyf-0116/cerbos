@@ -170,6 +170,9 @@ func authzen_authorization_v1_AccessEvaluationBatchResponse_hashpb_sum(m *v1.Acc
 			}
 		}
 	}
+	if _, ok := ignore["authzen.authorization.v1.AccessEvaluationBatchResponse.evaluated_count"]; !ok {
+		_, _ = hasher.Write(protowire.AppendVarint(b[:0], uint64(m.GetEvaluatedCount())))
+	}
 }
 
 func authzen_authorization_v1_AccessEvaluationRequest_hashpb_sum(m *v1.AccessEvaluationRequest, hasher hash.Hash, ignore map[string]struct{}, b *[10]byte) {

@@ -409,10 +409,14 @@ func (x *AccessEvaluationBatchRequest) GetOptions() *AccessEvaluationsOptions {
 
 // AuthZEN evaluations response message
 type AccessEvaluationBatchResponse struct {
-	state         protoimpl.MessageState      `protogen:"open.v1"`
-	Evaluations   []*AccessEvaluationResponse `protobuf:"bytes,1,rep,name=evaluations,proto3" json:"evaluations,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state       protoimpl.MessageState      `protogen:"open.v1"`
+	Evaluations []*AccessEvaluationResponse `protobuf:"bytes,1,rep,name=evaluations,proto3" json:"evaluations,omitempty"`
+	// Number of evaluations, starting from the beginning of `evaluations`, that were actually evaluated.
+	// Entries at indexes >= evaluated_count are placeholders whose `decision` field is unset because
+	// they were not evaluated under the requested short-circuit semantic.
+	EvaluatedCount uint32 `protobuf:"varint,2,opt,name=evaluated_count,json=evaluatedCount,proto3" json:"evaluated_count,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *AccessEvaluationBatchResponse) Reset() {
@@ -450,6 +454,13 @@ func (x *AccessEvaluationBatchResponse) GetEvaluations() []*AccessEvaluationResp
 		return x.Evaluations
 	}
 	return nil
+}
+
+func (x *AccessEvaluationBatchResponse) GetEvaluatedCount() uint32 {
+	if x != nil {
+		return x.EvaluatedCount
+	}
+	return 0
 }
 
 type MetadataRequest struct {
@@ -737,9 +748,10 @@ const file_authzen_authorization_v1_evaluation_proto_rawDesc = "" +
 	"$2\"AuthZEN access evaluations request\xbaH\xcf\x03\x1a\x93\x01\n" +
 	"\aactions\x12Leither the default action must be set or all evaluations must have an action\x1a:has(this.action) || this.evaluations.all(x, has(x.action))\x1a\x97\x01\n" +
 	"\bsubjects\x12Meither the default subject must be set or all evaluations must have a subject\x1a<has(this.subject) || this.evaluations.all(x, has(x.subject))\x1a\x9c\x01\n" +
-	"\tresources\x12Oeither the default resource must be set or all evaluations must have a resource\x1a>has(this.resource) || this.evaluations.all(x, has(x.resource))\"\xa1\x01\n" +
+	"\tresources\x12Oeither the default resource must be set or all evaluations must have a resource\x1a>has(this.resource) || this.evaluations.all(x, has(x.resource))\"\xc0\x02\n" +
 	"\x1dAccessEvaluationBatchResponse\x12T\n" +
-	"\vevaluations\x18\x01 \x03(\v22.authzen.authorization.v1.AccessEvaluationResponseR\vevaluations:*\x92A'\n" +
+	"\vevaluations\x18\x01 \x03(\v22.authzen.authorization.v1.AccessEvaluationResponseR\vevaluations\x12\x9c\x01\n" +
+	"\x0fevaluated_count\x18\x02 \x01(\rBs\x92Ap2kNumber of evaluations that were actually evaluated. Remaining entries are unevaluated and have no decision.J\x012R\x0eevaluatedCount:*\x92A'\n" +
 	"%2#AuthZEN access evaluations response\"H\n" +
 	"\x0fMetadataRequest:5\x92A2\n" +
 	"02.AuthZEN Policy Decision Point Metadata request\"\xf9\x01\n" +

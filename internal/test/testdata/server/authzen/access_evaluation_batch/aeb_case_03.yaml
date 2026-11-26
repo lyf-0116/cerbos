@@ -36,4 +36,4 @@ accessEvaluationBatch:
         },
       "evaluations": [{"action": {"name": "view:public", "properties": {}}}],
     }
-  wantResponse: {"evaluations": [{"decision": true}]}
+  wantResponse: {"evaluations": [{"decision": true}], "evaluatedCount": 1}

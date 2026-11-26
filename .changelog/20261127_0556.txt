@@ -1,0 +1,3 @@
+type:fix
+Fix AuthZEN batch evaluation short-circuit semantics
+Unknown `evaluations_semantic` values are now rejected with an invalid argument error instead of silently falling back to deny-on-first-deny. Short-circuit responses keep the same length as the request: unevaluated entries are returned without a decision and the new `evaluatedCount` field reports how many leading entries were actually evaluated, preventing clients from misaligning requests with truncated responses.

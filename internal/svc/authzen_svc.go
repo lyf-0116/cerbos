@@ -104,6 +104,7 @@ func (aas *AuthzenAuthorizationService) AccessEvaluation(ctx context.Context, r 
 
 const (
 	evalSemanticExecuteAll          = "execute_all"
+	evalSemanticDenyOnFirstDeny     = "deny_on_first_deny"
 	evalSemanticPermitOnFirstPermit = "permit_on_first_permit"
 )
 
@@ -115,6 +116,14 @@ func (aas *AuthzenAuthorizationService) AccessEvaluationBatch(ctx context.Contex
 	evalSemantics := r.GetOptions().GetEvaluationsSemantic()
 	if evalSemantics == "" {
 		evalSemantics = evalSemanticExecuteAll
+	}
+	switch evalSemantics {
+	case evalSemanticExecuteAll, evalSemanticDenyOnFirstDeny, evalSemanticPermitOnFirstPermit:
+	default:
+		log.Error("Unsupported evaluations semantic", zap.String("evaluations_semantic", evalSemantics))
+		return nil, status.Errorf(codes.InvalidArgument,
+			"unsupported evaluations semantic %q: must be one of %q, %q, %q",
+			evalSemantics, evalSemanticExecuteAll, evalSemanticDenyOnFirstDeny, evalSemanticPermitOnFirstPermit)
 	}
 
 	// Validate total resources
@@ -271,7 +280,23 @@ func (aas *AuthzenAuthorizationService) AccessEvaluationBatch(ctx context.Contex
 		// Map results back to original positions
 		for _, mapping := range mappings {
 			output := outputs[mapping.inputIdx]
-			decision := output.Actions[mapping.action].Effect == effectv1.Effect_EFFECT_ALLOW
+			if output == nil {
+				log.Warn("Engine returned no output for evaluation",
+					zap.Int("input_index", mapping.inputIdx),
+					zap.Int("evaluation_index", mapping.responseIdx))
+				continue
+			}
+
+			actionEffect, ok := output.Actions[mapping.action]
+			if !ok || actionEffect == nil {
+				log.Warn("Engine returned no effect for action",
+					zap.String("action", mapping.action),
+					zap.Int("input_index", mapping.inputIdx),
+					zap.Int("evaluation_index", mapping.responseIdx))
+				continue
+			}
+
+			decision := actionEffect.Effect == effectv1.Effect_EFFECT_ALLOW
 
 			responses[mapping.responseIdx] = &svcv1.AccessEvaluationResponse{
 				Decision: &decision,
@@ -279,16 +304,41 @@ func (aas *AuthzenAuthorizationService) AccessEvaluationBatch(ctx context.Contex
 			}
 		}
 	}
+
+	// Short-circuit semantics: keep the array at full length so that indexes stay aligned with the
+	// request. Evaluations skipped by the short circuit are represented as placeholders with no
+	// decision, and evaluated_count tells clients how many leading entries were actually evaluated.
+	evaluatedCount := len(responses)
 	if evalSemantics != evalSemanticExecuteAll {
-		for i, r := range responses {
-			if *r.Decision == (evalSemantics == evalSemanticPermitOnFirstPermit) {
-				responses = responses[:i+1]
-				break
+	scan:
+		for i, evaluation := range responses {
+			if evaluation == nil || evaluation.Decision == nil {
+				continue
+			}
+
+			decision := evaluation.GetDecision()
+			if (evalSemantics == evalSemanticPermitOnFirstPermit && decision) ||
+				(evalSemantics == evalSemanticDenyOnFirstDeny && !decision) {
+				evaluatedCount = i + 1
+				break scan
 			}
 		}
 	}
+
+	for i, evaluation := range responses {
+		if evaluation == nil {
+			responses[i] = &svcv1.AccessEvaluationResponse{}
+			continue
+		}
+
+		if i >= evaluatedCount {
+			responses[i] = &svcv1.AccessEvaluationResponse{Context: evaluation.GetContext()}
+		}
+	}
+
 	return &svcv1.AccessEvaluationBatchResponse{
-		Evaluations: responses,
+		Evaluations:    responses,
+		EvaluatedCount: uint32(evaluatedCount),
 	}, nil
 }
 

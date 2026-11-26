@@ -223,6 +223,12 @@
             "type": "object",
             "$ref": "#/definitions/v1AccessEvaluationResponse"
           }
+        },
+        "evaluatedCount": {
+          "type": "integer",
+          "format": "int64",
+          "example": 2,
+          "description": "Number of evaluations that were actually evaluated. Remaining entries are unevaluated and have no decision."
         }
       },
       "description": "AuthZEN access evaluations response",

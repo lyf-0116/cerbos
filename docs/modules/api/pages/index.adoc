@@ -812,11 +812,14 @@ Evaluates multiple access requests in a single call. This endpoint supports defa
 `execute_all` (default):: Process all evaluations regardless of individual results
 `deny_on_first_deny`:: Stop processing after the first denial
 `permit_on_first_permit`:: Stop processing after the first permit
++
+Any other semantic value is rejected with an invalid argument error. With a short-circuit semantic, the `evaluations` array always keeps the same length and order as the request so entries stay aligned by index. Evaluations that were not reached are returned as placeholders without a `decision` field, and the top-level `evaluatedCount` field reports how many leading entries were actually evaluated. Clients must treat entries at indexes greater than or equal to `evaluatedCount` as unevaluated rather than inferring a decision from them.
 
 .Response
 [source,json,linenums]
 ----
 {
+  "evaluatedCount": 3, <4>
   "evaluations": [ <1>
     {
       "decision": true, <2>
@@ -894,6 +897,7 @@ Evaluates multiple access requests in a single call. This endpoint supports defa
 <1> Array of evaluation responses, in the same order as the request
 <2> Boolean decision for this evaluation
 <3> Full Cerbos PDP CheckResources response for this evaluation (included when `cerbos.includeMeta` is `true`)
+<4> Number of leading entries that were actually evaluated; remaining entries have no `decision` because they were not evaluated
 
 
 == Accessing the API

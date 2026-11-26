@@ -202,5 +202,318 @@ accessEvaluationBatch:
                     },
                 },
             },
+          {
+              "context":
+                {
+                  "cerbos.response":
+                    {
+                      "requestId": "test",
+                      "results":
+                        [
+                          {
+                              "actions":
+                                {
+                                  "approve": "EFFECT_DENY",
+                                  "create": "EFFECT_DENY",
+                                  "defer": "EFFECT_ALLOW",
+                                  "view:public": "EFFECT_ALLOW",
+                                },
+                              "meta":
+                                {
+                                  "actions":
+                                    {
+                                      "approve": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                      "create": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                      "defer": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                      "view:public": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                    },
+                                  "effectiveDerivedRoles": ["any_employee"],
+                                },
+                              "resource": {"id": "XX125", "kind": "leave_request", "policyVersion": "20210210"},
+                            },
+                          {
+                              "actions":
+                                {
+                                  "approve": "EFFECT_DENY",
+                                  "create": "EFFECT_DENY",
+                                  "view:public": "EFFECT_ALLOW",
+                                },
+                              "meta":
+                                {
+                                  "actions":
+                                    {
+                                      "approve": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                      "create": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                      "view:public": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                    },
+                                  "effectiveDerivedRoles": ["any_employee"],
+                                },
+                              "resource": {"id": "XX150", "kind": "leave_request", "policyVersion": "20210210"},
+                            },
+                        ],
+                    },
+                },
+            },
+          {
+              "context":
+                {
+                  "cerbos.response":
+                    {
+                      "requestId": "test",
+                      "results":
+                        [
+                          {
+                              "actions":
+                                {
+                                  "approve": "EFFECT_DENY",
+                                  "create": "EFFECT_DENY",
+                                  "defer": "EFFECT_ALLOW",
+                                  "view:public": "EFFECT_ALLOW",
+                                },
+                              "meta":
+                                {
+                                  "actions":
+                                    {
+                                      "approve": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                      "create": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                      "defer": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                      "view:public": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                    },
+                                  "effectiveDerivedRoles": ["any_employee"],
+                                },
+                              "resource": {"id": "XX125", "kind": "leave_request", "policyVersion": "20210210"},
+                            },
+                          {
+                              "actions":
+                                {
+                                  "approve": "EFFECT_DENY",
+                                  "create": "EFFECT_DENY",
+                                  "view:public": "EFFECT_ALLOW",
+                                },
+                              "meta":
+                                {
+                                  "actions":
+                                    {
+                                      "approve": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                      "create": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                      "view:public": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                    },
+                                  "effectiveDerivedRoles": ["any_employee"],
+                                },
+                              "resource": {"id": "XX150", "kind": "leave_request", "policyVersion": "20210210"},
+                            },
+                        ],
+                    },
+                },
+            },
+          {
+              "context":
+                {
+                  "cerbos.response":
+                    {
+                      "requestId": "test",
+                      "results":
+                        [
+                          {
+                              "actions":
+                                {
+                                  "approve": "EFFECT_DENY",
+                                  "create": "EFFECT_DENY",
+                                  "defer": "EFFECT_ALLOW",
+                                  "view:public": "EFFECT_ALLOW",
+                                },
+                              "meta":
+                                {
+                                  "actions":
+                                    {
+                                      "approve": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                      "create": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                      "defer": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                      "view:public": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                    },
+                                  "effectiveDerivedRoles": ["any_employee"],
+                                },
+                              "resource": {"id": "XX125", "kind": "leave_request", "policyVersion": "20210210"},
+                            },
+                          {
+                              "actions":
+                                {
+                                  "approve": "EFFECT_DENY",
+                                  "create": "EFFECT_DENY",
+                                  "view:public": "EFFECT_ALLOW",
+                                },
+                              "meta":
+                                {
+                                  "actions":
+                                    {
+                                      "approve": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                      "create": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                      "view:public": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                    },
+                                  "effectiveDerivedRoles": ["any_employee"],
+                                },
+                              "resource": {"id": "XX150", "kind": "leave_request", "policyVersion": "20210210"},
+                            },
+                        ],
+                    },
+                },
+            },
+          {
+              "context":
+                {
+                  "cerbos.response":
+                    {
+                      "requestId": "test",
+                      "results":
+                        [
+                          {
+                              "actions":
+                                {
+                                  "approve": "EFFECT_DENY",
+                                  "create": "EFFECT_DENY",
+                                  "defer": "EFFECT_ALLOW",
+                                  "view:public": "EFFECT_ALLOW",
+                                },
+                              "meta":
+                                {
+                                  "actions":
+                                    {
+                                      "approve": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                      "create": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                      "defer": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                      "view:public": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                    },
+                                  "effectiveDerivedRoles": ["any_employee"],
+                                },
+                              "resource": {"id": "XX125", "kind": "leave_request", "policyVersion": "20210210"},
+                            },
+                          {
+                              "actions":
+                                {
+                                  "approve": "EFFECT_DENY",
+                                  "create": "EFFECT_DENY",
+                                  "view:public": "EFFECT_ALLOW",
+                                },
+                              "meta":
+                                {
+                                  "actions":
+                                    {
+                                      "approve": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                      "create": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                      "view:public": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                    },
+                                  "effectiveDerivedRoles": ["any_employee"],
+                                },
+                              "resource": {"id": "XX150", "kind": "leave_request", "policyVersion": "20210210"},
+                            },
+                        ],
+                    },
+                },
+            },
+          {
+              "context":
+                {
+                  "cerbos.response":
+                    {
+                      "requestId": "test",
+                      "results":
+                        [
+                          {
+                              "actions":
+                                {
+                                  "approve": "EFFECT_DENY",
+                                  "create": "EFFECT_DENY",
+                                  "defer": "EFFECT_ALLOW",
+                                  "view:public": "EFFECT_ALLOW",
+                                },
+                              "meta":
+                                {
+                                  "actions":
+                                    {
+                                      "approve": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                      "create": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                      "defer": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                      "view:public": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                    },
+                                  "effectiveDerivedRoles": ["any_employee"],
+                                },
+                              "resource": {"id": "XX125", "kind": "leave_request", "policyVersion": "20210210"},
+                            },
+                          {
+                              "actions":
+                                {
+                                  "approve": "EFFECT_DENY",
+                                  "create": "EFFECT_DENY",
+                                  "view:public": "EFFECT_ALLOW",
+                                },
+                              "meta":
+                                {
+                                  "actions":
+                                    {
+                                      "approve": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                      "create": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                      "view:public": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                    },
+                                  "effectiveDerivedRoles": ["any_employee"],
+                                },
+                              "resource": {"id": "XX150", "kind": "leave_request", "policyVersion": "20210210"},
+                            },
+                        ],
+                    },
+                },
+            },
+          {
+              "context":
+                {
+                  "cerbos.response":
+                    {
+                      "requestId": "test",
+                      "results":
+                        [
+                          {
+                              "actions":
+                                {
+                                  "approve": "EFFECT_DENY",
+                                  "create": "EFFECT_DENY",
+                                  "defer": "EFFECT_ALLOW",
+                                  "view:public": "EFFECT_ALLOW",
+                                },
+                              "meta":
+                                {
+                                  "actions":
+                                    {
+                                      "approve": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                      "create": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                      "defer": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                      "view:public": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                    },
+                                  "effectiveDerivedRoles": ["any_employee"],
+                                },
+                              "resource": {"id": "XX125", "kind": "leave_request", "policyVersion": "20210210"},
+                            },
+                          {
+                              "actions":
+                                {
+                                  "approve": "EFFECT_DENY",
+                                  "create": "EFFECT_DENY",
+                                  "view:public": "EFFECT_ALLOW",
+                                },
+                              "meta":
+                                {
+                                  "actions":
+                                    {
+                                      "approve": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                      "create": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                      "view:public": {"matchedPolicy": "resource.leave_request.v20210210"},
+                                    },
+                                  "effectiveDerivedRoles": ["any_employee"],
+                                },
+                              "resource": {"id": "XX150", "kind": "leave_request", "policyVersion": "20210210"},
+                            },
+                        ],
+                    },
+                },
+            },
         ],
+        "evaluatedCount": 1,
     }

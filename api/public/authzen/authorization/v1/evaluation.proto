@@ -232,6 +232,14 @@ message AccessEvaluationBatchResponse {
     json_schema: {description: "AuthZEN access evaluations response"}
   };
   repeated AccessEvaluationResponse evaluations = 1;
+
+  // Number of evaluations, starting from the beginning of `evaluations`, that were actually evaluated.
+  // Entries at indexes >= evaluated_count are placeholders whose `decision` field is unset because
+  // they were not evaluated under the requested short-circuit semantic.
+  uint32 evaluated_count = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {
+    description: "Number of evaluations that were actually evaluated. Remaining entries are unevaluated and have no decision."
+    example: "2"
+  }];
 }
 
 message MetadataRequest {

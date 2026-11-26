@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../../.jsonschema/ServerTestCase.schema.json
+---
+description: "Unsupported evaluations semantic"
+wantError: true
+wantStatus:
+  httpStatusCode: 400
+  grpcStatusCode: 3
+accessEvaluationBatch:
+  input:
+    {
+      "subject":
+        {
+          "type": "user",
+          "id": "donald_duck",
+          "properties":
+            {
+              "cerbos.policyVersion": "20210210",
+              "cerbos.roles": ["employee"],
+              "department": "marketing",
+              "geography": "GB",
+              "team": "design",
+            },
+        },
+      "resource":
+        {
+          "type": "leave_request",
+          "id": "XX125",
+          "properties":
+            {
+              "cerbos.policyVersion": "20210210",
+              "department": "marketing",
+              "geography": "GB",
+              "id": "XX125",
+              "owner": "john",
+              "team": "design",
+            },
+        },
+      "evaluations": [{"action": {"name": "view:public", "properties": {}}}],
+      "options": {"evaluations_semantic": "execute_everything"},
+    }
