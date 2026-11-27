@@ -85,6 +85,26 @@ func ExtractRequestFields(fullMethod string, req any) map[string]any {
 			metaTagKey: map[string]string{playgroundIDTagKey: pgReq.PlaygroundId},
 		}
 
+	case "/cerbos.svc.v1.CerbosPlaygroundService/PlaygroundTest":
+		pgReq, ok := req.(*requestv1.PlaygroundTestRequest)
+		if !ok || pgReq.PlaygroundId == "" {
+			return nil
+		}
+
+		return map[string]any{
+			metaTagKey: map[string]string{playgroundIDTagKey: pgReq.PlaygroundId},
+		}
+
+	case "/cerbos.svc.v1.CerbosPlaygroundService/PlaygroundProxy":
+		pgReq, ok := req.(*requestv1.PlaygroundProxyRequest)
+		if !ok || pgReq.PlaygroundId == "" {
+			return nil
+		}
+
+		return map[string]any{
+			metaTagKey: map[string]string{playgroundIDTagKey: pgReq.PlaygroundId},
+		}
+
 	default:
 		return nil
 	}

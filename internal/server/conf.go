@@ -39,8 +39,7 @@ const (
 )
 
 var (
-	defaultAdminPasswordHash = base64.StdEncoding.EncodeToString([]byte(defaultRawAdminPasswordHash))
-	errAdminCredsUndefined   = errors.New("admin credentials not defined")
+	errAdminCredsUndefined = errors.New("admin credentials not defined")
 )
 
 // Conf is required configuration for the server.
@@ -113,13 +112,19 @@ type AdminCredentialsConf struct {
 }
 
 func (a *AdminCredentialsConf) usernameAndPasswordHash() (string, []byte, error) {
-	if a == nil {
+	if a == nil || a.Username == "" || a.PasswordHash == "" {
 		return "", nil, errAdminCredsUndefined
 	}
 
 	passwordHashBytes, err := base64.StdEncoding.DecodeString(a.PasswordHash)
 	if err != nil {
 		return "", nil, fmt.Errorf("failed to base64 decode admin passwordHash: %w", err)
+	}
+	if len(passwordHashBytes) == 0 {
+		return "", nil, errAdminCredsUndefined
+	}
+	if _, err := bcrypt.Cost(passwordHashBytes); err != nil {
+		return "", nil, fmt.Errorf("invalid admin passwordHash: %w", err)
 	}
 
 	return a.Username, passwordHashBytes, nil
@@ -187,13 +192,6 @@ func (c *Conf) SetDefaults() {
 		MaxResourcesPerRequest: defaultMaxResourcesPerRequest,
 	}
 
-	if c.AdminAPI.AdminCredentials == nil {
-		c.AdminAPI.AdminCredentials = &AdminCredentialsConf{
-			Username:     defaultAdminUsername,
-			PasswordHash: defaultAdminPasswordHash,
-		}
-	}
-
 	c.Advanced = AdvancedConf{
 		HTTP: AdvancedHTTPConf{
 			ReadTimeout:       defaultHTTPReadTimeout,
@@ -231,6 +229,12 @@ func (c *Conf) Validate() (errs error) {
 
 	if c.RequestLimits.MaxResourcesPerRequest < 1 || c.RequestLimits.MaxResourcesPerRequest > requestItemsMax {
 		errs = multierr.Append(errs, fmt.Errorf("maxResourcesPerRequest must be between 1 and %d", requestItemsMax))
+	}
+
+	if c.AdminAPI.Enabled || c.PlaygroundEnabled {
+		if _, _, err := c.AdminAPI.AdminCredentials.usernameAndPasswordHash(); err != nil {
+			errs = multierr.Append(errs, fmt.Errorf("admin credentials must be configured when the Admin or Playground API is enabled: %w", err))
+		}
 	}
 
 	return errs

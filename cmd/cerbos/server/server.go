@@ -26,7 +26,7 @@ cerbos server
 
 # Start the server with the Admin API enabled and the 'sqlite' storage driver
 
-cerbos server --set=server.adminAPI.enabled=true --set=storage.driver=sqlite3 --set=storage.sqlite3.dsn=':memory:'`
+cerbos server --set=server.adminAPI.enabled=true --set=server.adminAPI.adminCredentials.username=cerbos --set=server.adminAPI.adminCredentials.passwordHash=JDJ5JDEwJE5HYnk4cTY3VTE1bFV1NlR2bmp3ME9QOXdXQXFROGtBb2lWREdEY2xXbzR6WnoxYWtSNWNDCgo= --set=storage.driver=sqlite3 --set=storage.sqlite3.dsn=':memory:'`
 
 type LogLevelFlag string
 

@@ -42,6 +42,12 @@ import (
 // NOTE(saml) this is the max allowable path length on macOS, which appears to be the shortest of common platforms (at 104).
 const udsMaxSocketPathLength = 104
 
+const (
+	testAdminUsername     = "cerbos"
+	testAdminPassword     = "cerbosAdmin"
+	testAdminPasswordHash = "$2y$10$yOdMOoQq6g7s.ogYRBDG3e2JyJFCyncpOEmkEyV.mNGKNyg68uPZS" //nolint:gosec
+)
+
 type testParam struct {
 	store        storage.Store
 	policyLoader policyloader.PolicyLoader
@@ -124,6 +130,7 @@ func TestServer(t *testing.T) {
 func apiTests(tpg testParamGen) func(*testing.T) {
 	return func(t *testing.T) {
 		tr := LoadTestCases(t, nil, "authzen", "checks", "playground", "plan_resources")
+		creds := &AuthCreds{Username: testAdminUsername, Password: testAdminPassword}
 
 		t.Run("with_tls", func(t *testing.T) {
 			testdataDir := test.PathToDir(t, "server")
@@ -141,9 +148,9 @@ func apiTests(tpg testParamGen) func(*testing.T) {
 
 				tlsConf := &tls.Config{InsecureSkipVerify: true} //nolint:gosec
 
-				t.Run("grpc", tr.RunGRPCTests(conf.GRPCListenAddr, grpc.WithTransportCredentials(credentials.NewTLS(tlsConf))))
-				t.Run("grpc_over_http", tr.RunGRPCTests(conf.HTTPListenAddr, grpc.WithTransportCredentials(credentials.NewTLS(tlsConf))))
-				t.Run("http", tr.RunHTTPTests(fmt.Sprintf("https://%s", conf.HTTPListenAddr), nil))
+				t.Run("grpc", tr.RunGRPCTests(conf.GRPCListenAddr, grpc.WithPerRPCCredentials(creds), grpc.WithTransportCredentials(credentials.NewTLS(tlsConf))))
+				t.Run("grpc_over_http", tr.RunGRPCTests(conf.HTTPListenAddr, grpc.WithPerRPCCredentials(creds), grpc.WithTransportCredentials(credentials.NewTLS(tlsConf))))
+				t.Run("http", tr.RunHTTPTests(fmt.Sprintf("https://%s", conf.HTTPListenAddr), creds))
 			})
 
 			t.Run("uds", func(t *testing.T) {
@@ -161,8 +168,8 @@ func apiTests(tpg testParamGen) func(*testing.T) {
 
 				tlsConf := &tls.Config{InsecureSkipVerify: true} //nolint:gosec
 
-				t.Run("grpc", tr.RunGRPCTests(conf.GRPCListenAddr, grpc.WithTransportCredentials(credentials.NewTLS(tlsConf))))
-				t.Run("grpc_over_http", tr.RunGRPCTests(conf.HTTPListenAddr, grpc.WithTransportCredentials(credentials.NewTLS(tlsConf))))
+				t.Run("grpc", tr.RunGRPCTests(conf.GRPCListenAddr, grpc.WithPerRPCCredentials(creds), grpc.WithTransportCredentials(credentials.NewTLS(tlsConf))))
+				t.Run("grpc_over_http", tr.RunGRPCTests(conf.HTTPListenAddr, grpc.WithPerRPCCredentials(creds), grpc.WithTransportCredentials(credentials.NewTLS(tlsConf))))
 			})
 		})
 
@@ -174,9 +181,9 @@ func apiTests(tpg testParamGen) func(*testing.T) {
 
 				startServer(t, conf, tpg)
 
-				t.Run("grpc", tr.RunGRPCTests(conf.GRPCListenAddr, grpc.WithTransportCredentials(local.NewCredentials())))
-				t.Run("h2c", tr.RunGRPCTests(conf.HTTPListenAddr, grpc.WithTransportCredentials(local.NewCredentials())))
-				t.Run("http", tr.RunHTTPTests(fmt.Sprintf("http://%s", conf.HTTPListenAddr), nil))
+				t.Run("grpc", tr.RunGRPCTests(conf.GRPCListenAddr, grpc.WithPerRPCCredentials(creds), grpc.WithTransportCredentials(local.NewCredentials())))
+				t.Run("h2c", tr.RunGRPCTests(conf.HTTPListenAddr, grpc.WithPerRPCCredentials(creds), grpc.WithTransportCredentials(local.NewCredentials())))
+				t.Run("http", tr.RunHTTPTests(fmt.Sprintf("http://%s", conf.HTTPListenAddr), creds))
 			})
 
 			t.Run("uds", func(t *testing.T) {
@@ -188,7 +195,7 @@ func apiTests(tpg testParamGen) func(*testing.T) {
 
 				startServer(t, conf, tpg)
 
-				t.Run("grpc", tr.RunGRPCTests(conf.GRPCListenAddr, grpc.WithTransportCredentials(local.NewCredentials())))
+				t.Run("grpc", tr.RunGRPCTests(conf.GRPCListenAddr, grpc.WithPerRPCCredentials(creds), grpc.WithTransportCredentials(local.NewCredentials())))
 			})
 		})
 	}
@@ -268,15 +275,15 @@ func TestAdminService(t *testing.T) {
 	conf.AdminAPI = AdminAPIConf{
 		Enabled: true,
 		AdminCredentials: &AdminCredentialsConf{
-			Username:     "cerbos",
-			PasswordHash: base64.StdEncoding.EncodeToString([]byte("$2y$10$yOdMOoQq6g7s.ogYRBDG3e2JyJFCyncpOEmkEyV.mNGKNyg68uPZS")),
+			Username:     testAdminUsername,
+			PasswordHash: base64.StdEncoding.EncodeToString([]byte(testAdminPasswordHash)),
 		},
 	}
 
 	startServer(t, conf, tpg)
 
 	tr := LoadTestCases(t, nil, "admin", "checks")
-	creds := &AuthCreds{Username: "cerbos", Password: "cerbosAdmin"}
+	creds := &AuthCreds{Username: testAdminUsername, Password: testAdminPassword}
 
 	tlsConf := &tls.Config{InsecureSkipVerify: true} //nolint:gosec
 	t.Run("grpc", tr.RunGRPCTests(conf.GRPCListenAddr, grpc.WithPerRPCCredentials(creds), grpc.WithTransportCredentials(credentials.NewTLS(tlsConf))))
@@ -366,6 +373,10 @@ func defaultConf() *Conf {
 	conf.RequestLimits = RequestLimitsConf{
 		MaxActionsPerResource:  5,
 		MaxResourcesPerRequest: 5,
+	}
+	conf.AdminAPI.AdminCredentials = &AdminCredentialsConf{
+		Username:     testAdminUsername,
+		PasswordHash: base64.StdEncoding.EncodeToString([]byte(testAdminPasswordHash)),
 	}
 	conf.PlaygroundEnabled = true
 

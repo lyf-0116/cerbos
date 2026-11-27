@@ -4,21 +4,16 @@
 package svc
 
 import (
-	"bytes"
 	"context"
-	"encoding/base64"
 	"errors"
 	"fmt"
 	"io"
 	"sort"
-	"strings"
 	"time"
 
 	"go.uber.org/zap"
-	"golang.org/x/crypto/bcrypt"
 	"golang.org/x/sync/singleflight"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/emptypb"
 
@@ -37,11 +32,6 @@ import (
 
 var _ svcv1.CerbosAdminServiceServer = (*CerbosAdminService)(nil)
 
-var (
-	errAuthRequired = status.Error(codes.Unauthenticated, "authentication required")
-	authSep         = []byte(":")
-)
-
 // RuleTableReloadStatus reports the outcome of the most recent rule table rebuild.
 type RuleTableReloadStatus interface {
 	LastReloadError() error
@@ -54,15 +44,17 @@ type CerbosAdminService struct {
 	ruleTableMgr RuleTableReloadStatus
 	auditLog     audit.Log
 	*svcv1.UnimplementedCerbosAdminServiceServer
-	adminUser       string
-	adminPasswdHash []byte
+	auth *BasicAuth
 }
 
 func NewCerbosAdminService(store storage.Store, ruleTableMgr RuleTableReloadStatus, auditLog audit.Log, adminUser string, adminPasswdHash []byte) *CerbosAdminService {
+	return NewCerbosAdminServiceWithAuth(store, ruleTableMgr, auditLog, NewBasicAuth(adminUser, adminPasswdHash))
+}
+
+func NewCerbosAdminServiceWithAuth(store storage.Store, ruleTableMgr RuleTableReloadStatus, auditLog audit.Log, auth *BasicAuth) *CerbosAdminService {
 	svc := &CerbosAdminService{
 		auditLog:                              auditLog,
-		adminUser:                             adminUser,
-		adminPasswdHash:                       adminPasswdHash,
+		auth:                                  auth,
 		UnimplementedCerbosAdminServiceServer: &svcv1.UnimplementedCerbosAdminServiceServer{},
 		store:                                 store,
 		ruleTableMgr:                          ruleTableMgr,
@@ -585,38 +577,5 @@ func mkDecisionLogStream(it audit.DecisionLogIterator) auditLogStream {
 }
 
 func (cas *CerbosAdminService) checkCredentials(ctx context.Context) error {
-	md, ok := metadata.FromIncomingContext(ctx)
-	if !ok {
-		return errAuthRequired
-	}
-
-	header, ok := md["authorization"]
-	if !ok || len(header) == 0 {
-		return errAuthRequired
-	}
-
-	if !strings.HasPrefix(header[0], "Basic") {
-		return status.Error(codes.Unauthenticated, "unsupported authentication method")
-	}
-
-	encoded := strings.TrimSpace(strings.TrimPrefix(header[0], "Basic"))
-	decoded, err := base64.StdEncoding.DecodeString(encoded)
-	if err != nil {
-		return status.Error(codes.Unauthenticated, "failed to decode credentials")
-	}
-
-	parts := bytes.Split(bytes.TrimSpace(decoded), authSep)
-	if len(parts) != 2 { //nolint:mnd
-		return status.Error(codes.Unauthenticated, "invalid credentials")
-	}
-
-	if !bytes.Equal(parts[0], []byte(cas.adminUser)) {
-		return status.Error(codes.Unauthenticated, "incorrect credentials")
-	}
-
-	if err := bcrypt.CompareHashAndPassword(cas.adminPasswdHash, parts[1]); err != nil {
-		return status.Error(codes.Unauthenticated, "incorrect credentials")
-	}
-
-	return nil
+	return cas.auth.Check(ctx)
 }

@@ -159,7 +159,7 @@ func TestAdminAPICredentials(t *testing.T) {
 		wantErr        bool
 	}{
 		{
-			name: "defaults",
+			name: "missing credentials",
 			conf: map[string]any{
 				"server": map[string]any{
 					"adminAPI": map[string]any{
@@ -167,8 +167,47 @@ func TestAdminAPICredentials(t *testing.T) {
 					},
 				},
 			},
-			wantUsername:   defaultAdminUsername,
-			wantPasswdHash: []byte(defaultRawAdminPasswordHash),
+			wantErr: true,
+		},
+		{
+			name: "playground requires credentials",
+			conf: map[string]any{
+				"server": map[string]any{
+					"playgroundEnabled": true,
+				},
+			},
+			wantErr: true,
+		},
+		{
+			name: "playground with credentials",
+			conf: map[string]any{
+				"server": map[string]any{
+					"playgroundEnabled": true,
+					"adminAPI": map[string]any{
+						"adminCredentials": map[string]any{
+							"username":     nonDefaultUsername,
+							"passwordHash": nonDefaultPasswordHashEncoded,
+						},
+					},
+				},
+			},
+			wantUsername:   nonDefaultUsername,
+			wantPasswdHash: nonDefaultPasswordHash,
+		},
+		{
+			name: "invalid password hash",
+			conf: map[string]any{
+				"server": map[string]any{
+					"adminAPI": map[string]any{
+						"enabled": true,
+						"adminCredentials": map[string]any{
+							"username":     nonDefaultUsername,
+							"passwordHash": base64.StdEncoding.EncodeToString([]byte("not-a-bcrypt-hash")),
+						},
+					},
+				},
+			},
+			wantErr: true,
 		},
 		{
 			name: "userProvidedNonDefault",
@@ -194,16 +233,16 @@ func TestAdminAPICredentials(t *testing.T) {
 
 			var sc Conf
 			err := config.GetSection(&sc)
-			require.NoError(t, err)
-
-			adminUser, adminPasswdHash, err := sc.AdminAPI.AdminCredentials.usernameAndPasswordHash()
 			if tc.wantErr {
 				require.Error(t, err)
-			} else {
-				require.NoError(t, err)
-				require.Equal(t, tc.wantUsername, adminUser)
-				require.Equal(t, tc.wantPasswdHash, adminPasswdHash)
+				return
 			}
+
+			require.NoError(t, err)
+			adminUser, adminPasswdHash, err := sc.AdminAPI.AdminCredentials.usernameAndPasswordHash()
+			require.NoError(t, err)
+			require.Equal(t, tc.wantUsername, adminUser)
+			require.Equal(t, tc.wantPasswdHash, adminPasswdHash)
 		})
 	}
 }

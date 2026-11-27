@@ -42,18 +42,28 @@ var _ svcv1.CerbosPlaygroundServiceServer = (*CerbosPlaygroundService)(nil)
 type CerbosPlaygroundService struct {
 	*svcv1.UnimplementedCerbosPlaygroundServiceServer
 	auxData   *auxdata.AuxData
+	auth      *BasicAuth
 	reqLimits RequestLimits
 }
 
 func NewCerbosPlaygroundService(reqLimits RequestLimits) *CerbosPlaygroundService {
+	return NewCerbosPlaygroundServiceWithAuth(reqLimits, nil)
+}
+
+func NewCerbosPlaygroundServiceWithAuth(reqLimits RequestLimits, auth *BasicAuth) *CerbosPlaygroundService {
 	return &CerbosPlaygroundService{
 		UnimplementedCerbosPlaygroundServiceServer: &svcv1.UnimplementedCerbosPlaygroundServiceServer{},
 		auxData:   auxdata.NewWithoutVerification(context.Background()),
+		auth:      auth,
 		reqLimits: reqLimits,
 	}
 }
 
 func (cs *CerbosPlaygroundService) PlaygroundValidate(ctx context.Context, req *requestv1.PlaygroundValidateRequest) (*responsev1.PlaygroundValidateResponse, error) {
+	if err := cs.auth.Check(ctx); err != nil {
+		return nil, err
+	}
+
 	log := logging.ReqScopeLog(ctx).Named("playground")
 
 	procCtx, cancelFunc := context.WithTimeout(ctx, playgroundRequestTimeout)
@@ -82,6 +92,10 @@ func (cs *CerbosPlaygroundService) PlaygroundValidate(ctx context.Context, req *
 }
 
 func (cs *CerbosPlaygroundService) PlaygroundTest(ctx context.Context, req *requestv1.PlaygroundTestRequest) (*responsev1.PlaygroundTestResponse, error) {
+	if err := cs.auth.Check(ctx); err != nil {
+		return nil, err
+	}
+
 	log := logging.ReqScopeLog(ctx).Named("playground")
 
 	procCtx, cancelFunc := context.WithTimeout(ctx, playgroundRequestTimeout)
@@ -129,6 +143,10 @@ func (cs *CerbosPlaygroundService) PlaygroundTest(ctx context.Context, req *requ
 }
 
 func (cs *CerbosPlaygroundService) PlaygroundEvaluate(ctx context.Context, req *requestv1.PlaygroundEvaluateRequest) (*responsev1.PlaygroundEvaluateResponse, error) {
+	if err := cs.auth.Check(ctx); err != nil {
+		return nil, err
+	}
+
 	log := logging.ReqScopeLog(ctx).Named("playground")
 
 	procCtx, cancelFunc := context.WithTimeout(ctx, playgroundRequestTimeout)
@@ -185,6 +203,10 @@ func (cs *CerbosPlaygroundService) PlaygroundEvaluate(ctx context.Context, req *
 }
 
 func (cs *CerbosPlaygroundService) PlaygroundProxy(ctx context.Context, req *requestv1.PlaygroundProxyRequest) (*responsev1.PlaygroundProxyResponse, error) {
+	if err := cs.auth.Check(ctx); err != nil {
+		return nil, err
+	}
+
 	log := logging.ReqScopeLog(ctx).Named("playground")
 
 	procCtx, cancelFunc := context.WithTimeout(ctx, playgroundRequestTimeout)

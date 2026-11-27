@@ -121,7 +121,11 @@ The xref:api:admin_api.adoc[Cerbos Admin API] provides administration functions 
 
 Authentication is mandatory for the Admin API. See xref:api:admin_api.adoc[Cerbos Admin API documentation] for more details.
 
-IMPORTANT: TLS should be enabled to ensure that credentials are transmitted securely over the network. We also highly recommend changing the default username and password when deploying Cerbos.
+Credentials must be configured explicitly. Cerbos does not provide default Admin API credentials, and it refuses to start if the Admin API or the Playground API is enabled without credentials.
+
+The Playground API, when enabled, uses the same credentials as the Admin API. Front-end applications must not receive those credentials directly; route Playground requests through a trusted backend that adds the Authorization header.
+
+IMPORTANT: TLS should be enabled to ensure that credentials are transmitted securely over the network.
 
 [source,yaml,linenums]
 ----

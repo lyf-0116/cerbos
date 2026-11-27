@@ -299,25 +299,29 @@ func (s *Server) startGRPCServer(l net.Listener, core *CoreComponents) (*grpc.Se
 	authzenv1.RegisterAuthorizationServiceServer(server, authzenSvc)
 	s.health.SetServingStatus(authzenv1.AuthorizationService_ServiceDesc.ServiceName, healthpb.HealthCheckResponse_SERVING)
 
-	if s.conf.AdminAPI.Enabled {
-		log.Info("Starting admin service")
+	var apiAuth *svc.BasicAuth
+	if s.conf.AdminAPI.Enabled || s.conf.PlaygroundEnabled {
 		creds := s.conf.AdminAPI.AdminCredentials
 
 		adminUser, adminPasswdHash, err := creds.usernameAndPasswordHash()
 		if err != nil {
-			log.Error("Failed to get admin API credentials", zap.Error(err))
-			return nil, err
+			log.Error("Failed to get credentials for the Admin and Playground APIs", zap.Error(err))
+			return nil, fmt.Errorf("failed to get credentials for the Admin and Playground APIs: %w", err)
 		}
 
 		go checkForUnsafeAdminCredentials(log, adminPasswdHash)
+		apiAuth = svc.NewBasicAuth(adminUser, adminPasswdHash)
+	}
 
-		svcv1.RegisterCerbosAdminServiceServer(server, svc.NewCerbosAdminService(core.Store, core.RuleTableMgr, core.AuditLog, adminUser, adminPasswdHash))
+	if s.conf.AdminAPI.Enabled {
+		log.Info("Starting admin service")
+		svcv1.RegisterCerbosAdminServiceServer(server, svc.NewCerbosAdminServiceWithAuth(core.Store, core.RuleTableMgr, core.AuditLog, apiAuth))
 		s.health.SetServingStatus(svcv1.CerbosAdminService_ServiceDesc.ServiceName, healthpb.HealthCheckResponse_SERVING)
 	}
 
 	if s.conf.PlaygroundEnabled {
 		log.Info("Starting playground service")
-		svcv1.RegisterCerbosPlaygroundServiceServer(server, svc.NewCerbosPlaygroundService(core.ReqLimits))
+		svcv1.RegisterCerbosPlaygroundServiceServer(server, svc.NewCerbosPlaygroundServiceWithAuth(core.ReqLimits, apiAuth))
 		s.health.SetServingStatus(svcv1.CerbosPlaygroundService_ServiceDesc.ServiceName, healthpb.HealthCheckResponse_SERVING)
 	}
 

@@ -477,7 +477,7 @@ dagger -m github.com/cerbos/dagger-cerbos call compile --policy-dir=./cerbos
 dagger -m github.com/cerbos/dagger-cerbos call server --policy-dir=./cerbos up
 
 # Start a Cerbos server instance configured to use an in-memory SQLite policy repository
-dagger -m github.com/cerbos/dagger-cerbos call server --config=storage.driver=sqlite3,storage.sqlite3.dsn=:memory:,server.adminAPI.enabled=true up
+dagger -m github.com/cerbos/dagger-cerbos call server --config=storage.driver=sqlite3,storage.sqlite3.dsn=:memory:,server.adminAPI.enabled=true,server.adminAPI.adminCredentials.username=cerbos,server.adminAPI.adminCredentials.passwordHash=JDJ5JDEwJE5HYnk4cTY3VTE1bFV1NlR2bmp3ME9QOXdXQXFROGtBb2lWREdEY2xXbzR6WnoxYWtSNWNDCgo= up
 
 # View usage information
 dagger -m github.com/cerbos/dagger-cerbos call compile --help
